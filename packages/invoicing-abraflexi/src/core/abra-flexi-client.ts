@@ -135,6 +135,8 @@ export class AbraFlexiClient {
       mena: `code:${payload.currency}`,
       nazFirma: payload.customer.name,
     }
+    if (payload.series) invoice.rada = `code:${payload.series}`
+    if (payload.description) invoice.popis = payload.description
     if (payload.customer.street) invoice.ulice = payload.customer.street
     if (payload.customer.city) invoice.mesto = payload.customer.city
     if (payload.customer.postalCode) invoice.psc = payload.customer.postalCode

@@ -131,6 +131,21 @@ describe("AbraFlexiClient.createInvoice", () => {
     expect(invoice.stat).toBe("code:CZ")
   })
 
+  it("sends the number series and the description only when given", async () => {
+    mockFetchOnce(201, { winstrom: { success: true, results: [{ id: "1" }] } })
+    mockFetchOnce(201, { winstrom: { success: true, results: [{ id: "2" }] } })
+    const client = new AbraFlexiClient(opts)
+    await client.createInvoice(payload)
+    await client.createInvoice({ ...payload, series: "KASA", description: "Prodej na akci" })
+    const calls = (globalThis.fetch as unknown as ReturnType<typeof vi.fn>).mock.calls
+    const plain = JSON.parse(calls[0]![1].body).winstrom["faktura-vydana"]
+    const event = JSON.parse(calls[1]![1].body).winstrom["faktura-vydana"]
+    expect(plain.rada).toBeUndefined()
+    expect(plain.popis).toBeUndefined()
+    expect(event.rada).toBe("code:KASA")
+    expect(event.popis).toBe("Prodej na akci")
+  })
+
   // Flexi appends line items on an upsert by default; a retried PUT for the same
   // order must replace them, not duplicate them (seen live on the reet-server Flexi).
   it("replaces the invoice lines on every write", async () => {

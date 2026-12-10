@@ -78,8 +78,11 @@ export async function mapOrderToPayloadStepFn(
   { container }: StepCtx
 ): Promise<StepResponse<AbraFlexiInvoicePayload>> {
   const abraFlexi = container.resolve<AbraFlexiModuleService>(ABRA_FLEXI_MODULE)
-  const { vatPayer, shippingLineNames } = abraFlexi.getOptions()
+  const { vatPayer, shippingLineNames, invoiceDocument } = abraFlexi.getOptions()
   const payload = mapOrderToAbraFlexiInvoice(order, { vatPayer: !!vatPayer, shippingLineNames })
+  const extra = invoiceDocument?.(order)
+  if (extra?.series) payload.series = extra.series
+  if (extra?.description) payload.description = extra.description
   return new StepResponse(payload)
 }
 const mapOrderToPayloadStep = createStep(

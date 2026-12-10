@@ -81,6 +81,26 @@ describe("mapOrderToPayloadStepFn", () => {
     expect(response.output.vatPayer).toBe(true)
     expect(response.output.externalCode).toBe("ext:medusa-order:ord_1")
   })
+
+  it("applies the host's invoiceDocument hook (series and description) to the order", async () => {
+    const invoiceDocument = vi.fn((o: OrderDTO) =>
+      (o.metadata as Record<string, unknown>)?.stand_sale
+        ? { series: "KASA", description: "Prodej na akci" }
+        : undefined
+    )
+    const container = mockContainer({
+      abraFlexi: { getOptions: () => ({ vatPayer: false, invoiceDocument }) },
+    })
+    const plain = await mapOrderToPayloadStepFn({ order }, { container } as never)
+    const stand = await mapOrderToPayloadStepFn(
+      { order: { ...order, metadata: { stand_sale: true } } as unknown as OrderDTO },
+      { container } as never
+    )
+    expect(plain.output.series).toBeUndefined()
+    expect(plain.output.description).toBeUndefined()
+    expect(stand.output.series).toBe("KASA")
+    expect(stand.output.description).toBe("Prodej na akci")
+  })
 })
 
 describe("createInvoiceStepFn", () => {

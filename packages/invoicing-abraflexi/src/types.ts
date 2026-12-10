@@ -1,3 +1,4 @@
+import type { OrderDTO } from "@medusajs/framework/types"
 export interface AbraFlexiCreditNotePolicyContext {
   readonly orderId: string
   readonly refundId: string
@@ -22,6 +23,11 @@ export interface AbraFlexiOptions {
    * (often in English); unknown names are used as they are.
    */
   shippingLineNames?: Record<string, string>
+  /**
+   * Optional per-order invoice details: an Abra Flexi number series code (`rada`, e.g. "KASA")
+   * and a document description (`popis`). Undefined fields keep Abra's defaults.
+   */
+  invoiceDocument?: (order: OrderDTO) => { series?: string; description?: string } | undefined
   /**
    * Optional host accounting gate. False leaves the refund uncredited and
    * unrecorded for later/manual handling. Errors stop the batch before API I/O.
@@ -75,6 +81,10 @@ export interface AbraFlexiInvoicePayload {
   customer: AbraFlexiCustomer
   lines: AbraFlexiInvoiceLine[]
   vatPayer: boolean
+  /** Abra Flexi number series code (`rada`); default series when unset */
+  series?: string
+  /** document description (`popis`) */
+  description?: string
 }
 
 export interface AbraFlexiInvoiceResult {
