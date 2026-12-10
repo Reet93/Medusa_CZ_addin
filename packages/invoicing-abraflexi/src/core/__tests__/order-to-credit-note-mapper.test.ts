@@ -93,10 +93,13 @@ describe("mapRefundToLumpSumCreditNote", () => {
       {
         id: "ref_1",
         amount: 150,
-        note: "Damaged item",
+        note: "Vrácení zboží, vráceno 5 915 Kč. Odečteno: zpětná doprava 75 Kč.",
       }
     )
-    expect(payload.lines[0]!.name).toBe("Refund: Damaged item")
+    // The note is the whole line text: the accounting document reads in the shop's language.
+    expect(payload.lines[0]!.name).toBe(
+      "Vrácení zboží, vráceno 5 915 Kč. Odečteno: zpětná doprava 75 Kč."
+    )
   })
 
   it("sets the credit-note external code from the order id and refund id", () => {

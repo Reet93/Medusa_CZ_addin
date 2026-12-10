@@ -44,7 +44,8 @@ export function mapRefundToLumpSumCreditNote(
   refund: AbraFlexiRefundForCreditNote
 ): AbraFlexiInvoicePayload {
   const invoice = mapOrderToAbraFlexiInvoice(order, config)
-  const lineName = refund.note ? `Refund: ${refund.note}` : "Refund"
+  // A note is used verbatim as the line text, so it can be in the shop's own language.
+  const lineName = refund.note?.trim() || "Refund"
   return {
     ...invoice,
     externalCode: creditNoteExternalCodeForRefund(order.id, refund.id),
