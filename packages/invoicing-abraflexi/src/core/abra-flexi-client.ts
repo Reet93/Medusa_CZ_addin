@@ -123,6 +123,29 @@ export class AbraFlexiClient {
     )
   }
 
+  /** The invoice's human-readable number (`kod`, e.g. "VF1-0070/2026"); null if it does not exist. */
+  async getInvoiceNumber(invoiceId: string, signal?: AbortSignal): Promise<string | null> {
+    return this.request(
+      `${this.base}/c/${this.company}/faktura-vydana/${invoiceId}.json?detail=custom:kod`,
+      { method: "GET", headers: { Authorization: this.auth, Accept: "application/json" } },
+      async (res) => {
+        if (res.status === 404) return null
+        if (!res.ok)
+          throw new AbraFlexiApiError(
+            res.status,
+            `Abra Flexi HTTP ${res.status} fetching invoice number`,
+            res.status >= 500
+          )
+        const body = (await res.json()) as {
+          winstrom?: { "faktura-vydana"?: Array<{ kod?: unknown }> }
+        }
+        const kod = body.winstrom?.["faktura-vydana"]?.[0]?.kod
+        return typeof kod === "string" && kod ? kod : null
+      },
+      signal
+    )
+  }
+
   async createInvoice(
     payload: AbraFlexiInvoicePayload,
     signal?: AbortSignal

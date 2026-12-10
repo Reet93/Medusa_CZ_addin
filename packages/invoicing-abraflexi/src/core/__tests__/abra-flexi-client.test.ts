@@ -485,3 +485,34 @@ describe("AbraFlexiClient.getInvoicePdf", () => {
     await expect(client.getInvoicePdf("42")).rejects.toBeInstanceOf(AbraFlexiApiError)
   })
 })
+
+// The human-readable invoice number (e.g. KASA-0001/2026), for exports to the accountant.
+describe("AbraFlexiClient.getInvoiceNumber", () => {
+  beforeEach(() => {
+    vi.restoreAllMocks()
+    mockFetchFn = null
+  })
+
+  it("GETs the invoice's kod by reference", async () => {
+    mockFetchOnce(200, { winstrom: { "faktura-vydana": [{ id: "88", kod: "KASA-0001/2026" }] } })
+    const n = await new AbraFlexiClient(opts).getInvoiceNumber("ext:medusa-order:ord_1")
+    const call = (globalThis.fetch as unknown as ReturnType<typeof vi.fn>).mock.calls[0]!
+    expect(call[0]).toBe(
+      "https://demo.flexibee.eu:5434/c/demo_company/faktura-vydana/ext:medusa-order:ord_1.json?detail=custom:kod"
+    )
+    expect(call[1].method).toBe("GET")
+    expect(n).toBe("KASA-0001/2026")
+  })
+
+  it("returns null when the invoice does not exist", async () => {
+    mockFetchOnce(404, { winstrom: { success: false } })
+    await expect(new AbraFlexiClient(opts).getInvoiceNumber("ext:x")).resolves.toBeNull()
+  })
+
+  it("throws a retryable error on a 5xx", async () => {
+    mockFetchOnce(503, {})
+    await expect(new AbraFlexiClient(opts).getInvoiceNumber("ext:x")).rejects.toMatchObject({
+      retryable: true,
+    })
+  })
+})

@@ -18,6 +18,10 @@ class AbraFlexiModuleService extends MedusaService({}) {
     return new AbraFlexiClient(this.options_)
   }
 
+  getInvoiceNumber(invoiceId: string): Promise<string | null> {
+    return this.getClient().getInvoiceNumber(invoiceId)
+  }
+
   getInvoicePdf(invoiceId: string): Promise<Buffer> {
     return this.getClient().getInvoicePdf(invoiceId)
   }
