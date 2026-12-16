@@ -27,7 +27,19 @@ export interface AbraFlexiOptions {
    * Optional per-order invoice details: an Abra Flexi number series code (`rada`, e.g. "KASA")
    * and a document description (`popis`). Undefined fields keep Abra's defaults.
    */
-  invoiceDocument?: (order: OrderDTO) => { series?: string; description?: string } | undefined
+  invoiceDocument?: (order: OrderDTO) =>
+    | {
+        series?: string
+        description?: string
+        /** `varSym`, e.g. the number a stall QR payment arrives with */
+        variableSymbol?: string
+        /**
+         * false: never mark this order's invoice paid from Medusa (it is paid when the bank
+         * statement is paired in Abra). Default true.
+         */
+        recordPayment?: boolean
+      }
+    | undefined
   /**
    * Optional host accounting gate. False leaves the refund uncredited and
    * unrecorded for later/manual handling. Errors stop the batch before API I/O.
@@ -85,6 +97,8 @@ export interface AbraFlexiInvoicePayload {
   series?: string
   /** document description (`popis`) */
   description?: string
+  /** variable symbol (`varSym`); Abra's default (the invoice number) when unset */
+  variableSymbol?: string
 }
 
 export interface AbraFlexiInvoiceResult {

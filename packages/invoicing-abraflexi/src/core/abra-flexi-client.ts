@@ -146,6 +146,34 @@ export class AbraFlexiClient {
     )
   }
 
+  /** "paid" when Flexi shows the invoice paid (paired with the bank, or marked by hand). */
+  async getInvoicePaymentStatus(
+    invoiceId: string,
+    signal?: AbortSignal
+  ): Promise<"paid" | "unpaid"> {
+    return this.request(
+      `${this.base}/c/${this.company}/faktura-vydana/${invoiceId}.json?detail=custom:stavUhrK`,
+      { method: "GET", headers: { Authorization: this.auth, Accept: "application/json" } },
+      async (res) => {
+        if (!res.ok)
+          throw new AbraFlexiApiError(
+            res.status,
+            `Abra Flexi HTTP ${res.status} fetching invoice payment status`,
+            res.status >= 500
+          )
+        const body = (await res.json()) as {
+          winstrom?: { "faktura-vydana"?: Array<{ stavUhrK?: unknown }> }
+        }
+        const status = body.winstrom?.["faktura-vydana"]?.[0]?.stavUhrK
+        return status === "stavUhr.uhrazeno" ||
+          status === ABRA_FLEXI_PAYMENT_STATUS_CODE_PAID_MANUALLY
+          ? "paid"
+          : "unpaid"
+      },
+      signal
+    )
+  }
+
   async createInvoice(
     payload: AbraFlexiInvoicePayload,
     signal?: AbortSignal
@@ -160,6 +188,7 @@ export class AbraFlexiClient {
     }
     if (payload.series) invoice.rada = `code:${payload.series}`
     if (payload.description) invoice.popis = payload.description
+    if (payload.variableSymbol) invoice.varSym = payload.variableSymbol
     if (payload.customer.street) invoice.ulice = payload.customer.street
     if (payload.customer.city) invoice.mesto = payload.customer.city
     if (payload.customer.postalCode) invoice.psc = payload.customer.postalCode

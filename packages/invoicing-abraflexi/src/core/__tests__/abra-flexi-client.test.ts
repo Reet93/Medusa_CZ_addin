@@ -516,3 +516,63 @@ describe("AbraFlexiClient.getInvoiceNumber", () => {
     })
   })
 })
+
+// Stall QR sales: the card's number is the invoice's variable symbol, so the bank statement pairs.
+describe("AbraFlexiClient.createInvoice variable symbol", () => {
+  beforeEach(() => {
+    vi.restoreAllMocks()
+    mockFetchFn = null
+  })
+
+  it("sends varSym only when a variable symbol is given", async () => {
+    mockFetchOnce(201, { winstrom: { success: true, results: [{ id: "1" }] } })
+    mockFetchOnce(201, { winstrom: { success: true, results: [{ id: "2" }] } })
+    const client = new AbraFlexiClient(opts)
+    await client.createInvoice(payload)
+    await client.createInvoice({ ...payload, variableSymbol: "900001" })
+    const calls = (globalThis.fetch as unknown as ReturnType<typeof vi.fn>).mock.calls
+    const plain = JSON.parse(calls[0]![1].body).winstrom["faktura-vydana"]
+    const qr = JSON.parse(calls[1]![1].body).winstrom["faktura-vydana"]
+    expect("varSym" in plain).toBe(false)
+    expect(qr.varSym).toBe("900001")
+  })
+})
+
+// Paid = what ABRA says after the bank statement is paired (or a manual paid mark).
+describe("AbraFlexiClient.getInvoicePaymentStatus", () => {
+  beforeEach(() => {
+    vi.restoreAllMocks()
+    mockFetchFn = null
+  })
+
+  it("GETs the invoice's stavUhrK by id", async () => {
+    mockFetchOnce(200, {
+      winstrom: { "faktura-vydana": [{ id: "48", stavUhrK: "stavUhr.uhrazeno" }] },
+    })
+    const s = await new AbraFlexiClient(opts).getInvoicePaymentStatus("48")
+    const call = (globalThis.fetch as unknown as ReturnType<typeof vi.fn>).mock.calls[0]!
+    expect(call[0]).toBe(
+      "https://demo.flexibee.eu:5434/c/demo_company/faktura-vydana/48.json?detail=custom:stavUhrK"
+    )
+    expect(call[1].method).toBe("GET")
+    expect(s).toBe("paid")
+  })
+
+  it.each([
+    ["stavUhr.uhrazeno", "paid"],
+    ["stavUhr.uhrazenoRucne", "paid"],
+    ["stavUhr.castUhr", "unpaid"],
+    ["", "unpaid"],
+    [undefined, "unpaid"],
+  ])("maps stavUhrK %s to %s", async (stavUhrK, expected) => {
+    mockFetchOnce(200, { winstrom: { "faktura-vydana": [{ id: "48", stavUhrK }] } })
+    await expect(new AbraFlexiClient(opts).getInvoicePaymentStatus("48")).resolves.toBe(expected)
+  })
+
+  it("throws AbraFlexiApiError on a non-2xx response", async () => {
+    mockFetchOnce(503, {})
+    await expect(new AbraFlexiClient(opts).getInvoicePaymentStatus("48")).rejects.toBeInstanceOf(
+      AbraFlexiApiError
+    )
+  })
+})

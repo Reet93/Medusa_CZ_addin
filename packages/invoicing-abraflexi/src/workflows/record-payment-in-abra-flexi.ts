@@ -149,10 +149,18 @@ async function isFullyCaptured(orderId: string, container: MedusaContainer): Pro
 }
 
 export async function recordPaymentStepFn(
-  input: { externalCode: string; orderId: string },
+  input: { externalCode: string; orderId: string; order?: OrderDTO },
   { container }: StepCtx
 ): Promise<StepResponse<AbraFlexiRecordPaymentResult | undefined>> {
   const abraFlexi = container.resolve<AbraFlexiModuleService>(ABRA_FLEXI_MODULE)
+  // The host may keep an order's invoice unpaid here (e.g. a stall QR sale, paid when the bank
+  // statement is paired in Abra). Nothing is recorded, as for a partial capture.
+  if (
+    input.order &&
+    abraFlexi.getOptions?.().invoiceDocument?.(input.order)?.recordPayment === false
+  ) {
+    return new StepResponse(undefined)
+  }
   try {
     if (!(await isFullyCaptured(input.orderId, container))) {
       return new StepResponse(undefined)
@@ -213,6 +221,7 @@ export const recordPaymentInAbraFlexiWorkflow = createWorkflow(
           ({ resolved, assertResult }) => ({
             externalCode: abraFlexiExternalCodeForOrder(resolved.order.id),
             orderId: resolved.order.id,
+            order: resolved.order,
             // Included only to give this step a data dependency on assertResult, so
             // it runs after the invoice-exists guard passes, not in parallel with it --
             // same technique persistRecordedPaymentIdStep below uses for recordResult.

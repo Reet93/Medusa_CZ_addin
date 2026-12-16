@@ -105,6 +105,40 @@ describe("recordPaymentStepFn", () => {
   })
 })
 
+// Stall QR sales are paid when the bank statement is paired in Abra, never from Medusa.
+describe("recordPaymentStepFn with recordPayment: false", () => {
+  it("does not mark the invoice paid and records nothing", async () => {
+    const client = { recordPayment: vi.fn().mockResolvedValue({ id: "99" }) }
+    const invoiceDocument = vi.fn(() => ({ recordPayment: false }))
+    const container = mockContainer({
+      abraFlexi: { getClient: () => client, getOptions: () => ({ invoiceDocument }) },
+    })
+    const response = await recordPaymentStepFn(
+      { externalCode: "order-ord_1", orderId: "ord_1", order },
+      { container } as never
+    )
+    expect(invoiceDocument).toHaveBeenCalledWith(order)
+    expect(client.recordPayment).not.toHaveBeenCalled()
+    expect(response.output).toBeUndefined()
+  })
+
+  it("still marks it paid when the hook does not opt out", async () => {
+    const client = { recordPayment: vi.fn().mockResolvedValue({ id: "99" }) }
+    const container = mockContainer({
+      abraFlexi: {
+        getClient: () => client,
+        getOptions: () => ({ invoiceDocument: () => ({ series: "KASA" }) }),
+      },
+    })
+    const response = await recordPaymentStepFn(
+      { externalCode: "order-ord_1", orderId: "ord_1", order },
+      { container } as never
+    )
+    expect(client.recordPayment).toHaveBeenCalled()
+    expect(response.output).toEqual({ id: "99" })
+  })
+})
+
 describe("persistRecordedPaymentIdStepFn", () => {
   it("appends the payment id to an empty recorded-ids list", async () => {
     const updateOrders = vi.fn().mockResolvedValue({})

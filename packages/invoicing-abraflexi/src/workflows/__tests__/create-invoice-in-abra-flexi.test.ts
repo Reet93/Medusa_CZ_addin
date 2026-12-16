@@ -103,6 +103,21 @@ describe("mapOrderToPayloadStepFn", () => {
   })
 })
 
+describe("mapOrderToPayloadStepFn variable symbol", () => {
+  it("copies the hook's variableSymbol onto the payload", async () => {
+    const invoiceDocument = () => ({
+      series: "KASA",
+      variableSymbol: "900001",
+      recordPayment: false,
+    })
+    const container = mockContainer({
+      abraFlexi: { getOptions: () => ({ vatPayer: false, invoiceDocument }) },
+    })
+    const res = await mapOrderToPayloadStepFn({ order }, { container } as never)
+    expect(res.output.variableSymbol).toBe("900001")
+  })
+})
+
 describe("createInvoiceStepFn", () => {
   const payload = {
     externalCode: "order-ord_1",

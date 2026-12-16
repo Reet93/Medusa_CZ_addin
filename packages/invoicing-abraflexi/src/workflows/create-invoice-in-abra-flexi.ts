@@ -83,6 +83,7 @@ export async function mapOrderToPayloadStepFn(
   const extra = invoiceDocument?.(order)
   if (extra?.series) payload.series = extra.series
   if (extra?.description) payload.description = extra.description
+  if (extra?.variableSymbol) payload.variableSymbol = extra.variableSymbol
   return new StepResponse(payload)
 }
 const mapOrderToPayloadStep = createStep(
